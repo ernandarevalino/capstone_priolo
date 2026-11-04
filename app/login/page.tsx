@@ -69,7 +69,7 @@ export default function LoginPage() {
           <div className="w-full max-w-[280px] md:max-w-[340px] p-2 flex items-center justify-center">
             <Image
               src="/images/logo-login.png"
-              alt="Logo PRISMA Login"
+              alt="Logo PRIOLO Login"
               width={366}
               height={402}
               priority

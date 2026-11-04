@@ -11,9 +11,9 @@ import {
 } from 'lucide-react';
 
 const NAV_LINKS = [
-  { href: '#tentang', label: 'Tentang PRISMA' },
+  { href: '#tentang', label: 'Tentang PRIOLO' },
   { href: '#metodologi', label: 'Algoritma SAW' },
-  { href: '#alur-kerja', label: 'Alur Kerja PRISMA' },
+  { href: '#alur-kerja', label: 'Alur Kerja PRIOLO' },
 ];
 
 const VALUE_PROPS = [
@@ -216,7 +216,7 @@ export default function WelcomePage() {
           </h1>
 
           <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400 max-w-2xl mx-auto leading-relaxed font-medium">
-            <strong className="text-gray-900 dark:text-white">PRISMA</strong> (Platform Rekomendasi dan Integrasi Sewa Mitra Alfamidi) menjembatani digitalisasi berkas legalitas dan perhitungan kelayakan usulan lokasi toko Alfamidi berdasarkan sistem penunjang keputusan.
+            <strong className="text-gray-900 dark:text-white">PRIOLO</strong> (Prioritizing Location) menjembatani digitalisasi berkas legalitas dan perhitungan kelayakan usulan lokasi toko Alfamidi berdasarkan sistem penunjang keputusan.
           </p>
 
           {/* === AKSI CALL TO ACTION === */}
@@ -250,10 +250,10 @@ export default function WelcomePage() {
           {/* === SEKTOR KIRI: ABOUT VALUE === */}
           <div className="space-y-6 text-left max-w-md">
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight leading-tight">
-              Mengapa Platform <br />PRISMA Dibutuhkan?
+              Mengapa Platform <br />PRIOLO Dibutuhkan?
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed font-medium">
-              Prosedur ekspansi gerai retail seringkali terhambat oleh besarnya volume berkas fisik dari pemilik lahan serta koordinasi yang lambat antara perwakilan wilayah (Admin Cabang) dan departemen legal pusat (Assessor). <span className="text-[#142B4D] dark:text-[#FE9A00] font-semibold">PRISMA hadir untuk menjembatani secara digital.</span>
+              Prosedur ekspansi gerai retail seringkali terhambat oleh besarnya volume berkas fisik dari pemilik lahan serta koordinasi yang lambat antara perwakilan wilayah (Admin Cabang) dan departemen legal pusat (Assessor). <span className="text-[#142B4D] dark:text-[#FE9A00] font-semibold">PRIOLO hadir untuk menjembatani secara digital.</span>
             </p>
 
             <div className="space-y-4 pt-2">
@@ -414,7 +414,7 @@ export default function WelcomePage() {
             className="hidden dark:block h-8 w-auto object-contain"
           />
         </Link>
-        <p>&copy; {currentYear} PRISMA (Platform Rekomendasi dan Integrasi Sewa Mitra Alfamidi) ALFAMIDI - Sistem Penunjang Keputusan Pemrosesan Dokumen ULOK</p>
+        <p>&copy; {currentYear} PRIOLO (Prioritizing Location) ALFAMIDI - Sistem Penunjang Keputusan Pemrosesan Dokumen ULOK</p>
       </footer>
 
     </div>
