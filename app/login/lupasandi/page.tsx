@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 export default function LupaSandiPage() {
   const [email, setEmail] = useState('');
@@ -43,15 +44,21 @@ export default function LupaSandiPage() {
         {/* === LOGO & TITLE HEADER === */}
         <div className="flex flex-col items-center justify-center w-full mb-8">
           <div className="mb-4 flex justify-center transition-transform duration-300 hover:scale-102">
-            <img
+            <Image
               src="/images/logo-priolo.png"
-              alt="Logo PRISMA Alfamidi"
-              className="block dark:hidden h-20 w-auto object-contain"
+              alt="Logo PRIOLO"
+              width={303}
+              height={122}
+              priority
+              className="block dark:hidden h-11 w-auto object-contain"
             />
-            <img
+            <Image
               src="/images/logo-priolo-white.png"
-              alt="Logo PRISMA Alfamidi White"
-              className="hidden dark:block h-18 w-auto object-contain"
+              alt="Logo PRIOLO"
+              width={195}
+              height={71}
+              priority
+              className="hidden dark:block h-11 w-auto object-contain"
             />
           </div>
           <h2 className="text-center text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-wide">

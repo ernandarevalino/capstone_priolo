@@ -134,25 +134,23 @@ export default function WelcomePage() {
 
           {/* === SEKTOR KIRI: LOGO BRAND === */}
           <Link href="/" className="flex items-center gap-3 group cursor-pointer">
-            <div className="h-12 w-44 relative flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
-              <div className="block dark:hidden relative w-full h-12">
-                <Image
-                  src="/images/PRISMA new.png"
-                  alt="Logo PRISMA"
-                  fill
-                  sizes="(max-w-300px) 200vw, 296px"
-                  className="object-contain"
-                />
-              </div>
-              <div className="hidden dark:block relative w-full h-11">
-                <Image
-                  src="/images/PRISMA new.png"
-                  alt="Logo PRISMA"
-                  fill
-                  sizes="(max-w-176px) 100vw, 176px"
-                  className="object-contain"
-                />
-              </div>
+            <div className="flex items-center transition-transform duration-300 group-hover:scale-105">
+              <Image
+                src="/images/logo-priolo.png"
+                alt="Logo PRIOLO"
+                width={303}
+                height={122}
+                priority
+                className="block dark:hidden h-10 md:h-11 w-auto object-contain"
+              />
+              <Image
+                src="/images/logo-priolo-white.png"
+                alt="Logo PRIOLO"
+                width={195}
+                height={71}
+                priority
+                className="hidden dark:block h-10 md:h-11 w-auto object-contain"
+              />
             </div>
           </Link>
 
@@ -399,8 +397,24 @@ export default function WelcomePage() {
       </section>
 
       {/* === SECTION: FOOTER CONTENT === */}
-      <footer className="py-8 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B1329] text-center text-xs text-gray-400 dark:text-gray-500 font-semibold tracking-wide">
-        &copy; {currentYear} PRISMA (Platform Rekomendasi dan Integrasi Sewa Mitra Alfamidi) ALFAMIDI - Sistem Penunjang Keputusan Pemrosesan Dokumen ULOK
+      <footer className="py-10 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B1329] flex flex-col items-center justify-center gap-4 text-center text-xs text-gray-400 dark:text-gray-500 font-semibold tracking-wide">
+        <Link href="/" className="inline-block transition-transform duration-300 hover:scale-105 opacity-80 hover:opacity-100">
+          <Image
+            src="/images/logo-priolo.png"
+            alt="Logo PRIOLO"
+            width={303}
+            height={122}
+            className="block dark:hidden h-8 w-auto object-contain"
+          />
+          <Image
+            src="/images/logo-priolo-white.png"
+            alt="Logo PRIOLO"
+            width={195}
+            height={71}
+            className="hidden dark:block h-8 w-auto object-contain"
+          />
+        </Link>
+        <p>&copy; {currentYear} PRISMA (Platform Rekomendasi dan Integrasi Sewa Mitra Alfamidi) ALFAMIDI - Sistem Penunjang Keputusan Pemrosesan Dokumen ULOK</p>
       </footer>
 
     </div>

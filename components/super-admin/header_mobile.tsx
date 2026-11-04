@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { getCurrentProfile } from '@/actions/auth'; 
 import { getNotificationsAction } from '@/actions/superadmin';
@@ -49,10 +50,13 @@ export default function HeaderMobile() {
       <div className="flex items-center justify-between p-4">
         {/* === UTAMA: LOGO & ROLE === */}
         <Link href="/admin/super-admin" className="flex items-center">
-          <img 
+          <Image 
             src="/images/logo-priolo-white.png" 
-            alt="Logo PRISMA" 
-            className="h-9 w-auto object-contain" 
+            alt="Logo PRIOLO" 
+            width={195}
+            height={71}
+            priority
+            className="h-8 w-auto object-contain" 
           />
           <span className="text-[9px] bg-blue-600 font-bold px-1.5 py-0.5 rounded ml-1.5 uppercase">
             SA

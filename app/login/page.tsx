@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { loginAction } from '@/actions/auth';
 import { Eye, EyeOff } from 'lucide-react';
 
@@ -66,9 +67,12 @@ export default function LoginPage() {
         {/* === SEKTOR KIRI: BANNER BRAND === */}
         <div className="flex-1 bg-[#142B4D] dark:bg-[#0B1329] flex flex-col items-center justify-center relative m-2.5 rounded-xl p-6 md:p-0 min-h-[240px] md:min-h-0 transition-colors duration-300">
           <div className="w-full max-w-[280px] md:max-w-[340px] p-2 flex items-center justify-center">
-            <img
+            <Image
               src="/images/logo-login.png"
               alt="Logo PRISMA Login"
+              width={366}
+              height={402}
+              priority
               className="w-full h-auto max-h-72 object-contain transition-transform duration-500 hover:scale-[1.03] ease-out"
             />
           </div>
@@ -91,14 +95,20 @@ export default function LoginPage() {
           {/* === LOGO BRAND === */}
           <div className="mb-8 flex flex-col items-center justify-center w-full">
             <div className="mb-2 flex justify-center transition-transform duration-300 hover:scale-102">
-              <img
+              <Image
                 src="/images/logo-priolo.png"
-                alt="Logo PRISMA Alfamidi"
+                alt="Logo PRIOLO"
+                width={303}
+                height={122}
+                priority
                 className="block dark:hidden h-10 w-auto object-contain"
               />
-              <img
+              <Image
                 src="/images/logo-priolo-white.png"
-                alt="Logo PRISMA Alfamidi White"
+                alt="Logo PRIOLO"
+                width={195}
+                height={71}
+                priority
                 className="hidden dark:block h-10 w-auto object-contain"
               />
             </div>

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { getCurrentProfile } from '@/actions/auth';
 import { getNotificationsAction } from '@/actions/assessor';
@@ -51,10 +52,13 @@ export default function HeaderDesktop() {
     <header className="hidden md:flex items-center justify-between bg-[#142B4D] px-8 py-4 shadow-md text-white">
       {/* === UTAMA: LOGO === */}
       <Link href="/admin/assessor" className="flex items-center hover:opacity-90 transition-opacity">
-        <img
+        <Image
           src="/images/logo-priolo-white.png"
-          alt="Logo PRISMA"
-          className="h-5 w-auto object-contain"
+          alt="Logo PRIOLO"
+          width={195}
+          height={71}
+          priority
+          className="h-8 md:h-9 w-auto object-contain"
         />
       </Link>
 
