@@ -44,13 +44,27 @@ export default function UsulanLokasiPage() {
   };
   
   const [submissions, setSubmissions] = useState<any[]>([])
+  const [isLoading, setIsLoading] = useState(true)
   const [isModalOpen, setIsModalOpen] = useState(false)
 
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null)
   const [downloadingDocName, setDownloadingDocName] = useState<string | null>(null)
 
+  const isDummySeedUrl = (url?: string | null) =>
+    Boolean(url && url.includes('cdn.priolo.internal'))
+
+  const alertDummyFile = () => {
+    alert(
+      'Berkas ini merupakan data contoh (dummy) bawaan database dan belum memiliki file fisik di Storage. Silakan unggah berkas asli melalui menu Form ULOK.'
+    )
+  }
+
   const handleDownload = async (url: string, filename: string) => {
     if (!url) return
+    if (isDummySeedUrl(url)) {
+      alertDummyFile()
+      return
+    }
     setDownloadingDocName(filename)
     try {
       const response = await fetch(url)
@@ -149,23 +163,27 @@ export default function UsulanLokasiPage() {
     )
   }
 
-  const fetchSubmissions = async () => {
-    const res = await getUlokSubmissions()
-    if (res.success && res.data) {
-      setSubmissions(res.data)
-    } else {
-      if (res.error && res.error.includes('Unauthorized')) {
-        router.push('/') 
+  const fetchSubmissions = async (showSpinner = false) => {
+    if (showSpinner) setIsLoading(true)
+    try {
+      const res = await getUlokSubmissions()
+      if (res.success && res.data) {
+        setSubmissions(res.data)
       } else {
-        alert("Gagal memuat daftar usulan: " + res.error)
+        if (res.error && res.error.includes('Unauthorized')) {
+          router.push('/') 
+        } else {
+          alert("Gagal memuat daftar usulan: " + res.error)
+        }
       }
+    } finally {
+      setIsLoading(false)
     }
   }
 
   useEffect(() => {
-    router.refresh()
-    fetchSubmissions()
-  }, [router])
+    fetchSubmissions(true)
+  }, [])
 
   const getFormRoute = (jenisBadanHukum: string) => {
     const kelompokPerorangan = ['Perorangan', 'Waris', 'Hibah', 'Kuasa']
@@ -195,6 +213,8 @@ export default function UsulanLokasiPage() {
 
         const targetRoute = getFormRoute(res.data.jenis_badan_hukum)
         const targetId = res.data.id
+        const fullTargetUrl = `${targetRoute}?id=${targetId}`
+        router.prefetch(fullTargetUrl)
         
         setNamaLokasi('')
         setStatusBadan('')
@@ -202,8 +222,8 @@ export default function UsulanLokasiPage() {
         
         setTimeout(() => {
           setShowSuccessModal(false)
-          router.push(`${targetRoute}?id=${targetId}`)
-        }, 1500)
+          router.push(fullTargetUrl)
+        }, 500)
       } else {
         alert("Error: " + res.error)
       }
@@ -351,7 +371,11 @@ export default function UsulanLokasiPage() {
                 </tr>
               </thead>
               <tbody>
-                {displayedData.length === 0 ? (
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={6} className="p-4 text-center text-gray-400 dark:text-gray-500 text-sm">Memuat data usulan lokasi...</td>
+                  </tr>
+                ) : displayedData.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="p-4 text-center text-gray-400 dark:text-gray-500 text-sm">Tidak ada data usulan lokasi</td>
                   </tr>
@@ -499,7 +523,13 @@ export default function UsulanLokasiPage() {
                                                     href={doc.file_url} 
                                                     target="_blank" 
                                                     rel="noopener noreferrer" 
-                                                    onClick={(e) => e.stopPropagation()}
+                                                    onClick={(e) => {
+                                                      e.stopPropagation()
+                                                      if (isDummySeedUrl(doc.file_url)) {
+                                                        e.preventDefault()
+                                                        alertDummyFile()
+                                                      }
+                                                    }}
                                                     className="p-1 rounded bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-300 transition-all flex items-center justify-center"
                                                     title="View File"
                                                   >
@@ -552,7 +582,11 @@ export default function UsulanLokasiPage() {
 
           {/* === MOBILE CARD VIEW === */}
           <div className="block md:hidden">
-            {displayedData.length === 0 ? (
+            {isLoading ? (
+              <div className="p-6 text-center text-gray-400 dark:text-gray-500 text-sm">
+                Memuat data usulan lokasi...
+              </div>
+            ) : displayedData.length === 0 ? (
               <div className="p-6 text-center text-gray-400 dark:text-gray-500 text-sm">
                 Tidak ada data usulan lokasi
               </div>

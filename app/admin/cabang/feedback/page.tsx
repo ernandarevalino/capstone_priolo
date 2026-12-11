@@ -118,7 +118,21 @@ export default function FeedbackPage() {
         </span>
       )
     }
-    if (s === 'in review' || s === 'dalam review' || s === 'revisi' || s === 'revision' || s === 'perlu revisi') {
+    if (s === 'revisi' || s === 'revision' || s === 'perlu revisi') {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-xs font-bold border text-rose-600 bg-rose-50 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/60">
+          Perlu Revisi
+        </span>
+      )
+    }
+    if (s === 'rejected' || s === 'ditolak') {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-xs font-bold border text-gray-600 bg-gray-50 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700">
+          Ditolak
+        </span>
+      )
+    }
+    if (s === 'in review' || s === 'dalam review') {
       return (
         <span className="px-2.5 py-1 rounded-full text-xs font-bold border text-yellow-600 bg-yellow-50 border-yellow-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60">
           Dalam Review

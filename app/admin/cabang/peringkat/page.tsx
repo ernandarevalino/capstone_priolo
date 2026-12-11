@@ -1,12 +1,12 @@
 'use client'
 
 import React, { useEffect, useState, useMemo } from 'react'
-import { getSAWLeaderboard, getCurrentUserBranchId } from '@/actions/saw'
+import { getCabangLeaderboardData } from '@/actions/saw'
 import { Trophy, Medal, AlertCircle, Calendar, ChevronDown, ChevronUp, MapPin, Award, UserCheck, Star, Sparkles } from 'lucide-react'
 
 export default function PeringkatCabangPage() {
   const [leaderboard, setLeaderboard] = useState<any[]>([])
-  const [userBranchId, setUserBranchId] = useState<string | null>(null)
+  const [userBranchId, setUserBranchId] = useState<number | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [openCardId, setOpenCardId] = useState<string | null>(null)
@@ -14,18 +14,16 @@ export default function PeringkatCabangPage() {
 
   const loadData = async () => {
     setIsLoading(true)
-    const [resLeaderboard, resBranchId] = await Promise.all([
-      getSAWLeaderboard(),
-      getCurrentUserBranchId()
-    ])
+    const res = await getCabangLeaderboardData()
 
-    if (resLeaderboard.success && resLeaderboard.data) {
-      setLeaderboard(resLeaderboard.data)
+    if (res.success) {
+      setLeaderboard(res.data || [])
+      setUserBranchId(res.userBranchId)
+      setError('')
     } else {
-      setError(resLeaderboard.error || 'Gagal memuat data peringkat')
+      setError(res.error || 'Gagal memuat data peringkat')
     }
 
-    setUserBranchId(resBranchId)
     setIsLoading(false)
   }
 

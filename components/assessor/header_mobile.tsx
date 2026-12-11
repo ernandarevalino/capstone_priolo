@@ -1,50 +1,15 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { getCurrentProfile } from '@/actions/auth';
-import { getNotificationsAction } from '@/actions/assessor';
+import { useHeaderSession } from '@/components/header-session-provider';
 
 export default function HeaderMobile() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
-  const [profile, setProfile] = useState<any>(null);
-  const [unreadCount, setUnreadCount] = useState<number>(0);
-
-  useEffect(() => {
-    let intervalId: any;
-
-    async function loadData() {
-      const res = await getCurrentProfile();
-      if (res && res.success && res.profile) {
-        setProfile(res.profile);
-        const uId = res.profile.id;
-
-        const fetchUnread = async () => {
-          const resNotif = await getNotificationsAction();
-          if (resNotif && resNotif.success) {
-            const unreadItems = resNotif.data.filter((item: any) => !item.is_read);
-            setUnreadCount(unreadItems.length);
-          }
-        };
-
-        await fetchUnread();
-
-        if (intervalId) clearInterval(intervalId);
-        intervalId = setInterval(fetchUnread, 10000);
-      }
-    }
-
-    loadData();
-
-    return () => {
-      if (intervalId) {
-        clearInterval(intervalId);
-      }
-    };
-  }, [pathname]);
+  const { profile, unreadCount } = useHeaderSession();
 
   const isActive = (path: string) => pathname === path;
   const initialLetter = profile?.full_name ? profile.full_name.charAt(0).toUpperCase() : 'A';
@@ -104,7 +69,6 @@ export default function HeaderMobile() {
           >
             Dashboard
           </Link>
-
 
           <Link 
             href="/admin/assessor/pengelompokan" 

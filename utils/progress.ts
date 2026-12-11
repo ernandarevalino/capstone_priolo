@@ -103,12 +103,25 @@ export function getEffectiveChecklistId(doc: any, currentJbh: string): number | 
   return null
 }
 
+export function getAllowedChecklistIdsForJbh(jbh: string): number[] {
+  if (jbh === 'PT') return Array.from({ length: 16 }, (_, i) => 1 + i)
+  if (jbh === 'Yayasan') return Array.from({ length: 14 }, (_, i) => 17 + i)
+  if (jbh === 'Koperasi') return Array.from({ length: 14 }, (_, i) => 31 + i)
+  if (jbh === 'Perorangan') return Array.from({ length: 14 }, (_, i) => 45 + i)
+  if (jbh === 'Kuasa') return Array.from({ length: 16 }, (_, i) => 45 + i)
+  if (jbh === 'Waris') return Array.from({ length: 14 }, (_, i) => 45 + i).concat([61, 62, 63, 64])
+  if (jbh === 'Hibah') return Array.from({ length: 14 }, (_, i) => 45 + i).concat([65])
+  return []
+}
+
 export function getChecklistMasterIds(submission: any, documents: any[]): number[] {
   let checklistMasterIds: number[] = []
   const jbh = submission.jenis_badan_hukum
+  const latestDocs = (documents || []).filter((d) => d.is_latest !== false)
 
   if (jbh === 'PT' || jbh === 'Yayasan' || jbh === 'Koperasi') {
-    const isDikuasakan = !!submission.is_dikuasakan || (documents ? documents.some(doc => doc.document_type === 'akta_kuasa') : false)
+    const isDikuasakan =
+      !!submission.is_dikuasakan || latestDocs.some((doc) => doc.document_type === 'akta_kuasa')
 
     if (jbh === 'PT') {
       checklistMasterIds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15]
@@ -117,12 +130,12 @@ export function getChecklistMasterIds(submission: any, documents: any[]): number
         checklistMasterIds.push(10)
       }
 
-      if (documents && documents.some(doc => doc.checklist_id === 11 || doc.document_type === 'rups_persetujuan')) {
+      if (latestDocs.some((doc) => doc.checklist_id === 11 || doc.document_type === 'rups_persetujuan')) {
         checklistMasterIds.push(11)
       }
 
-      const hasSertifikat = documents && documents.some(doc => doc.checklist_id === 12 || doc.document_type === 'sertifikat_tanah')
-      const hasAjb = documents && documents.some(doc => doc.checklist_id === 13 || doc.document_type === 'ajb_girik')
+      const hasSertifikat = latestDocs.some((doc) => doc.checklist_id === 12 || doc.document_type === 'sertifikat_tanah')
+      const hasAjb = latestDocs.some((doc) => doc.checklist_id === 13 || doc.document_type === 'ajb_girik')
       if (hasSertifikat) {
         checklistMasterIds.push(12)
       } else if (hasAjb) {
@@ -131,7 +144,7 @@ export function getChecklistMasterIds(submission: any, documents: any[]): number
         checklistMasterIds.push(12)
       }
 
-      if (documents && documents.some(doc => doc.checklist_id === 16 || doc.document_type === 'slf')) {
+      if (latestDocs.some((doc) => doc.checklist_id === 16 || doc.document_type === 'slf')) {
         checklistMasterIds.push(16)
       }
     } else if (jbh === 'Yayasan') {
@@ -141,8 +154,8 @@ export function getChecklistMasterIds(submission: any, documents: any[]): number
         checklistMasterIds.push(25)
       }
 
-      const hasSertifikat = documents && documents.some(doc => doc.checklist_id === 26 || doc.document_type === 'sertifikat_tanah')
-      const hasAjb = documents && documents.some(doc => doc.checklist_id === 27 || doc.document_type === 'ajb_girik')
+      const hasSertifikat = latestDocs.some((doc) => doc.checklist_id === 26 || doc.document_type === 'sertifikat_tanah')
+      const hasAjb = latestDocs.some((doc) => doc.checklist_id === 27 || doc.document_type === 'ajb_girik')
       if (hasSertifikat) {
         checklistMasterIds.push(26)
       } else if (hasAjb) {
@@ -151,7 +164,7 @@ export function getChecklistMasterIds(submission: any, documents: any[]): number
         checklistMasterIds.push(26)
       }
 
-      if (documents && documents.some(doc => doc.checklist_id === 30 || doc.document_type === 'slf')) {
+      if (latestDocs.some((doc) => doc.checklist_id === 30 || doc.document_type === 'slf')) {
         checklistMasterIds.push(30)
       }
     } else if (jbh === 'Koperasi') {
@@ -161,8 +174,8 @@ export function getChecklistMasterIds(submission: any, documents: any[]): number
         checklistMasterIds.push(39)
       }
 
-      const hasSertifikat = documents && documents.some(doc => doc.checklist_id === 40 || doc.document_type === 'sertifikat_tanah')
-      const hasAjb = documents && documents.some(doc => doc.checklist_id === 41 || doc.document_type === 'ajb_girik')
+      const hasSertifikat = latestDocs.some((doc) => doc.checklist_id === 40 || doc.document_type === 'sertifikat_tanah')
+      const hasAjb = latestDocs.some((doc) => doc.checklist_id === 41 || doc.document_type === 'ajb_girik')
       if (hasSertifikat) {
         checklistMasterIds.push(40)
       } else if (hasAjb) {
@@ -171,23 +184,30 @@ export function getChecklistMasterIds(submission: any, documents: any[]): number
         checklistMasterIds.push(40)
       }
 
-      if (documents && documents.some(doc => doc.checklist_id === 44 || doc.document_type === 'slf')) {
+      if (latestDocs.some((doc) => doc.checklist_id === 44 || doc.document_type === 'slf')) {
         checklistMasterIds.push(44)
       }
     }
   } else if (['Perorangan', 'Kuasa', 'Waris', 'Hibah'].includes(jbh)) {
     checklistMasterIds = [47, 48, 49, 56, 57]
 
-    const hasKitasDoc = documents && documents.some(doc => doc.document_type === 'kitas_kitap' || doc.checklist_id === 46)
-    const isWNA = !!submission.nama_kitas || hasKitasDoc || submission.jenis_identitas === 'KITAS' || submission.jenis_identitas === 'KITAP' || submission.jenis_identitas === 'WNA'
+    const hasKitasDoc = latestDocs.some((doc) => doc.document_type === 'kitas_kitap' || doc.checklist_id === 46)
+    const isWNA =
+      !!submission.nama_kitas ||
+      hasKitasDoc ||
+      submission.jenis_identitas === 'KITAS' ||
+      submission.jenis_identitas === 'KITAP' ||
+      submission.jenis_identitas === 'WNA'
     if (isWNA) {
       checklistMasterIds.push(46)
     } else {
       checklistMasterIds.push(45)
     }
 
-    const hasBukuNikah = !!submission.no_buku_nikah || (documents && documents.some(doc => doc.document_type === 'buku_nikah' || doc.checklist_id === 50))
-    const hasCerai = documents && documents.some(doc => doc.document_type === 'akta_cerai' || doc.checklist_id === 53)
+    const hasBukuNikah =
+      !!submission.no_buku_nikah ||
+      latestDocs.some((doc) => doc.document_type === 'buku_nikah' || doc.checklist_id === 50)
+    const hasCerai = latestDocs.some((doc) => doc.document_type === 'akta_cerai' || doc.checklist_id === 53)
     if (hasBukuNikah) {
       checklistMasterIds.push(50, 51)
     } else if (hasCerai) {
@@ -202,13 +222,17 @@ export function getChecklistMasterIds(submission: any, documents: any[]): number
       checklistMasterIds.push(59, 60)
     } else if (jbh === 'Waris') {
       checklistMasterIds.push(61, 62, 63, 64)
-      checklistMasterIds = checklistMasterIds.filter(id => id !== 45)
+      checklistMasterIds = checklistMasterIds.filter((id) => id !== 45)
     } else if (jbh === 'Hibah') {
       checklistMasterIds.push(65)
     }
 
-    const hasSertifikatPerorangan = documents && documents.some(doc => doc.checklist_id === 54 || doc.document_type === 'sertifikat_tanah')
-    const hasAjbPerorangan = documents && documents.some(doc => doc.checklist_id === 55 || doc.document_type === 'ajb_girik')
+    const hasSertifikatPerorangan = latestDocs.some(
+      (doc) => doc.checklist_id === 54 || doc.document_type === 'sertifikat_tanah'
+    )
+    const hasAjbPerorangan = latestDocs.some(
+      (doc) => doc.checklist_id === 55 || doc.document_type === 'ajb_girik'
+    )
     if (hasSertifikatPerorangan) {
       checklistMasterIds.push(54)
     } else if (hasAjbPerorangan) {
@@ -217,12 +241,39 @@ export function getChecklistMasterIds(submission: any, documents: any[]): number
       checklistMasterIds.push(54)
     }
 
-    if (documents && documents.some(doc => doc.checklist_id === 58 || doc.document_type === 'slf')) {
+    if (latestDocs.some((doc) => doc.checklist_id === 58 || doc.document_type === 'slf')) {
       checklistMasterIds.push(58)
     }
   }
 
   return checklistMasterIds
+}
+
+export function buildChecklistStatus(
+  checklistMaster: any[],
+  checklistMasterIds: number[],
+  docs: any[],
+  jbh: string
+) {
+  const idSet = new Set(checklistMasterIds)
+  const filteredChecklist = (checklistMaster || [])
+    .filter((cm) => idSet.has(cm.id))
+    .sort((a, b) => a.id - b.id)
+
+  return filteredChecklist.map((cm) => {
+    const doc = (docs || []).find((d: any) => {
+      if (d.is_latest === false) return false
+      if (d.checklist_id === cm.id) return true
+      const effectiveId = getEffectiveChecklistId(d, jbh)
+      return effectiveId === cm.id
+    })
+    return {
+      nama_dokumen: cm.nama_dokumen,
+      is_uploaded: !!(doc && doc.file_url),
+      file_url: doc?.file_url || undefined,
+      is_negotiable: !!cm.is_negotiable,
+    }
+  })
 }
 
 export function calculateProgress(submission: any, documents: any[]) {
@@ -234,11 +285,12 @@ export function calculateProgress(submission: any, documents: any[]) {
     ...(submission.ulok_jaminan || {}),
   }
 
-  const checklistMasterIds = getChecklistMasterIds(flattened, documents)
+  const latestDocs = (documents || []).filter((d) => d.is_latest !== false)
+  const checklistMasterIds = getChecklistMasterIds(flattened, latestDocs)
   const denominator = checklistMasterIds.length
 
   const uniqueUploadedIds = new Set<number>()
-  for (const doc of documents || []) {
+  for (const doc of latestDocs) {
     const effectiveId = getEffectiveChecklistId(doc, flattened.jenis_badan_hukum)
     if (effectiveId !== null && checklistMasterIds.includes(effectiveId)) {
       uniqueUploadedIds.add(effectiveId)
@@ -248,5 +300,5 @@ export function calculateProgress(submission: any, documents: any[]) {
   const numerator = uniqueUploadedIds.size
   const persentase = denominator > 0 ? parseFloat(((numerator / denominator) * 100).toFixed(2)) : 0
 
-  return { numerator, denominator, persentase }
+  return { numerator, denominator, persentase, checklistMasterIds }
 }

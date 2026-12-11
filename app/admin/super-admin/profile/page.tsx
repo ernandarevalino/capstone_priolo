@@ -4,12 +4,14 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { getCurrentProfile, logoutAction, updateProfileNameAction } from '@/actions/auth';
 import { User, Shield, Info, LogOut, Save, Lock } from 'lucide-react';
+import { useHeaderSession } from '@/components/header-session-provider';
 
 export default function SuperAdminProfilePage() {
   const router = useRouter();
-  const [profile, setProfile] = useState<any>(null);
-  const [fullName, setFullName] = useState('');
-  const [loading, setLoading] = useState(true);
+  const { profile: sessionProfile, isLoaded, updateFullName } = useHeaderSession();
+  const [profile, setProfile] = useState<any>(sessionProfile);
+  const [fullName, setFullName] = useState(sessionProfile?.full_name || '');
+  const [loading, setLoading] = useState(!isLoaded || !sessionProfile);
   const [saving, setSaving] = useState(false);
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -18,6 +20,13 @@ export default function SuperAdminProfilePage() {
   const [successMessage, setSuccessMessage] = useState('');
 
   useEffect(() => {
+    if (sessionProfile) {
+      setProfile(sessionProfile);
+      setFullName((prev: string) => prev || sessionProfile.full_name || '');
+      setLoading(false);
+      return;
+    }
+
     async function loadProfile() {
       setLoading(true);
       const res = await getCurrentProfile();
@@ -30,22 +39,24 @@ export default function SuperAdminProfilePage() {
       setLoading(false);
     }
     loadProfile();
-  }, []);
+  }, [sessionProfile]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) return;
     setSaving(true);
 
-    const res = await updateProfileNameAction(fullName);
+    const trimmed = fullName.trim();
+    const res = await updateProfileNameAction(trimmed);
     if (res && res.success) {
+      setProfile((prev: any) => (prev ? { ...prev, full_name: trimmed } : prev));
+      updateFullName(trimmed);
       setSuccessMessage('Nama profil Super Admin berhasil diperbarui! 🎉');
       setShowSuccessModal(true);
-      router.refresh(); 
       
       setTimeout(() => {
         setShowSuccessModal(false);
-      }, 1500);
+      }, 1000);
     } else {
       alert(`Gagal memperbarui profil: ${res.error}`);
     }
@@ -67,9 +78,8 @@ export default function SuperAdminProfilePage() {
 
       setTimeout(() => {
         setShowSuccessModal(false);
-        router.push('/');
-        router.refresh();
-      }, 1800);
+        router.replace('/');
+      }, 500);
     } else {
       alert(`Gagal logout: ${res.error}`);
       setIsLoggingOut(false);

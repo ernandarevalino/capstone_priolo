@@ -2,11 +2,8 @@
 
 import React, { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { getUlokDetail, getUploadedDocuments } from '@/actions/cabang'
 import { Check, Loader2, AlertCircle, Download, History } from 'lucide-react'
-import { toggleDocumentVerification, updateLastReviewedTimestamp } from '@/actions/assessor'
-import { calculateULOKSAW } from '@/actions/saw'
-import { getCurrentProfile } from '@/actions/auth'
+import { getAssessorReviewPageData, toggleDocumentVerification } from '@/actions/assessor'
 
 export default function Section1PeroranganAssessorPage() {
   const router = useRouter()
@@ -78,8 +75,26 @@ export default function Section1PeroranganAssessorPage() {
     }
   }
 
+  const isDummySeedUrl = (url?: string | null) =>
+    Boolean(url && url.includes('cdn.priolo.internal'))
+
+  const handleViewFile = (e: React.MouseEvent<HTMLAnchorElement>, url?: string | null) => {
+    if (isDummySeedUrl(url)) {
+      e.preventDefault()
+      alert(
+        'Berkas ini merupakan data contoh (dummy) bawaan database dan belum memiliki file fisik di Storage.'
+      )
+    }
+  }
+
   const handleDownload = async (fileUrl: string, docId: string, docType: string) => {
     if (!fileUrl) return
+    if (isDummySeedUrl(fileUrl)) {
+      alert(
+        'Berkas ini merupakan data contoh (dummy) bawaan database dan belum memiliki file fisik di Storage.'
+      )
+      return
+    }
     setDownloadingDocId(docId)
     try {
       const response = await fetch(fileUrl)
@@ -145,10 +160,6 @@ export default function Section1PeroranganAssessorPage() {
       setTimeout(() => {
         setShowSuccessModal(false)
       }, 800)
-
-      if (ulokId) {
-        await calculateULOKSAW(ulokId)
-      }
     }
     setVerifyingDocId(null)
   }
@@ -157,18 +168,13 @@ export default function Section1PeroranganAssessorPage() {
     if (!ulokId) return
     setIsLoading(true)
     
-    try {
-      const profileRes = await getCurrentProfile()
-      if (profileRes.success && profileRes.profile?.role === 'assessor') {
-        await updateLastReviewedTimestamp(ulokId)
-      }
-    } catch (e) {
-      console.error("Gagal memperbarui timestamp terakhir direview:", e)
-    }
-    
-    const resDetail = await getUlokDetail(ulokId)
-    if (resDetail.success && resDetail.data) {
-      const d = resDetail.data
+    const res = await getAssessorReviewPageData(ulokId, {
+      includeDocs: true,
+      touchReviewedAt: true,
+    })
+
+    if (res.success && res.detail) {
+      const d = res.detail
       setStatusKepemilikan(d.jenis_badan_hukum || 'Perorangan')
       setNamaPemegang(d.nama_pemegang_hak || '')
       setNik(d.nik_pemilik || '')
@@ -182,11 +188,8 @@ export default function Section1PeroranganAssessorPage() {
 
       if (d.nik_pemilik || d.nama_pemegang_hak) setHasEktp(true)
       if (d.nama_kitas) setHasKitas(true)
-    }
 
-    const resDocs = await getUploadedDocuments(ulokId)
-    if (resDocs.success && resDocs.data) {
-      setUploadedDocs(resDocs.data)
+      setUploadedDocs(res.documents || [])
     }
     
     setIsLoading(false)
@@ -194,7 +197,7 @@ export default function Section1PeroranganAssessorPage() {
 
   useEffect(() => {
     if (!ulokId) {
-      router.push('/admin/assessor/penilaian')
+      router.push('/admin/assessor/pengelompokan')
       return
     }
     loadDataDanDokumen()
@@ -237,6 +240,7 @@ export default function Section1PeroranganAssessorPage() {
                   href={existingDoc.file_url} 
                   target="_blank" 
                   rel="noopener noreferrer" 
+                  onClick={(e) => handleViewFile(e, existingDoc.file_url)}
                   className="p-1 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 shadow-sm text-gray-600 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-300 transition-all flex items-center justify-center"
                   title="View File"
                 >
@@ -316,6 +320,7 @@ export default function Section1PeroranganAssessorPage() {
                             href={file.file_url} 
                             target="_blank" 
                             rel="noopener noreferrer" 
+                            onClick={(e) => handleViewFile(e, file.file_url)}
                             className="p-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xs text-gray-600 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-300 transition-all flex items-center justify-center"
                             title="View File"
                           >
@@ -367,7 +372,7 @@ export default function Section1PeroranganAssessorPage() {
         {/* === BREADCRUMB === */}
         <nav className="flex items-center gap-1 text-xs font-bold text-gray-500 dark:text-gray-400 select-none mb-10 mt-2 uppercase tracking-wider">
           <span 
-            onClick={() => router.push('/admin/assessor/penilaian')} 
+            onClick={() => router.push('/admin/assessor/pengelompokan')} 
             className="cursor-pointer hover:text-blue-900 dark:hover:text-blue-400 transition"
           >
             Penilaian Usulan

@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getCurrentProfile } from '@/actions/auth';
-import { getAssessorSubmissions } from '@/actions/assessor';
+import { getAssessorDashboardData } from '@/actions/assessor';
+import { useHeaderSession } from '@/components/header-session-provider';
 import { 
   ClipboardCheck, 
   Building2, 
@@ -44,22 +44,25 @@ const CustomChartTooltip = ({ active, payload }: any) => {
 
 export default function AssessorDashboardPage() {
   const router = useRouter();
-  const [fullName, setFullName] = useState<string>("Assessor");
+  const { profile: sessionProfile } = useHeaderSession();
+  const [fullName, setFullName] = useState<string>(sessionProfile?.full_name || "Assessor");
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (sessionProfile?.full_name) {
+      setFullName(sessionProfile.full_name);
+    }
+  }, [sessionProfile?.full_name]);
 
   useEffect(() => {
     async function initAssessorDashboard() {
       setLoading(true);
       try {
-        const profileRes = await getCurrentProfile();
-        if (profileRes && profileRes.success && profileRes.profile) {
-          setFullName(profileRes.profile.full_name);
-        }
-
-        const res = await getAssessorSubmissions();
-        if (res.success && res.data) {
-          setSubmissions(res.data);
+        const res = await getAssessorDashboardData();
+        if (res && res.success) {
+          setFullName(res.fullName || "Assessor");
+          setSubmissions(res.submissions || []);
         }
       } catch (err) {
         console.error("Gagal menginisialisasi dashboard assessor:", err);

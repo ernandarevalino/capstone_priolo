@@ -17,11 +17,12 @@ export default function DaftarAdminCabangPage() {
   const [users, setUsers] = useState<any[]>([]);
   const [branches, setBranches] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [branchFilter, setBranchFilter] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -48,12 +49,19 @@ export default function DaftarAdminCabangPage() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc' | null>(null);
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
     fetchBranches();
   }, []);
 
   useEffect(() => {
     fetchUsers();
-  }, [page, search, branchFilter]);
+  }, [page, debouncedSearch, branchFilter]);
 
   async function fetchBranches() {
     const res = await getAllBranchesAction();
@@ -66,7 +74,7 @@ export default function DaftarAdminCabangPage() {
     setLoading(true);
     const res = await getUsersByRoleAction({ 
       role: 'admin_cabang', 
-      search, 
+      search: debouncedSearch, 
       page, 
       limit: 7, 
       branchFilter 
@@ -287,7 +295,7 @@ export default function DaftarAdminCabangPage() {
                     <td className="p-4 font-semibold text-gray-700 dark:text-gray-200 text-sm">{user.full_name}</td>
                     <td className="p-4 text-sm">
                       <div className="font-mono font-bold text-gray-800 dark:text-gray-300">{user.nik}</div>
-                      <div className="text-[11px] text-gray-400 font-mono">{user.nik}@alfamidi.com</div>
+                      <div className="text-[11px] text-gray-400 font-mono">{user.email || `${user.nik}@alfamidi.com`}</div>
                     </td>
                     <td className="p-4 text-gray-600 dark:text-gray-400 text-sm">
                       {user.branches ? (

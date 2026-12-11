@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { getUlokDetail, updateUlokSubmission, getUploadedDocuments, uploadUlokFile, deleteUlokFile } from '@/actions/cabang'
+import { getUlokFormPageData, updateUlokSubmission, getUploadedDocuments, uploadUlokFile, deleteUlokFile } from '@/actions/cabang'
 
 export default function Section2PeroranganPage() {
   const router = useRouter()
@@ -61,13 +61,22 @@ export default function Section2PeroranganPage() {
     }
   }
 
+  const handleViewFile = (e: React.MouseEvent<HTMLAnchorElement>, url?: string | null) => {
+    if (url && url.includes('cdn.priolo.internal')) {
+      e.preventDefault()
+      alert(
+        'Berkas ini merupakan data contoh (dummy) bawaan database dan belum memiliki file fisik di Storage. Silakan unggah berkas baru pada slot ini.'
+      )
+    }
+  }
+
   const loadDataDanDokumen = async () => {
     if (!ulokId) return
     setIsLoading(true)
 
-    const resDetail = await getUlokDetail(ulokId)
-    if (resDetail.success && resDetail.data) {
-      const d = resDetail.data
+    const res = await getUlokFormPageData(ulokId, { includeDocs: true })
+    if (res.success && res.detail) {
+      const d = res.detail
       setJenisAlasHak(d.jenis_alas_hak || '')
       setNoSertifikat(d.no_sertifikat_alas_hak || '')
       setNamaSertifikat(d.nama_sertifikat || '')
@@ -78,7 +87,7 @@ export default function Section2PeroranganPage() {
       setNoAjbLainnya(d.no_ajb_lainnya || '')
       setLuasAjbLainnya(d.luas_ajb || '')
 
-      bentukObjek ? setBentukObjek(d.bentuk_objek || '') : setBentukObjek(d.bentuk_objek || '')
+      setBentukObjek(d.bentuk_objek || '')
       setHargaSewa(d.harga_sewa ? d.harga_sewa.toString() : '')
       setIsJaminan(d.dokumen_jaminan ? 'Ya' : 'Tidak')
       setNamaBank(d.nama_jaminan || '')
@@ -88,12 +97,10 @@ export default function Section2PeroranganPage() {
 
       if (d.nama_ajb || d.no_ajb_lainnya) setIsLainnya(true)
       if (d.tanggal_proses) setIsProsesSertifikat(true)
-    }
 
-    const resDocs = await getUploadedDocuments(ulokId)
-    if (resDocs.success && resDocs.data) {
-      setUploadedDocs(resDocs.data)
-      const berkasProsesExist = resDocs.data.some((doc: any) => 
+      const docs = res.documents || []
+      setUploadedDocs(docs)
+      const berkasProsesExist = docs.some((doc: any) => 
         ['covernote_notaris', 'tanda_terima_bpn', 'surat_perintah_setor', 'bukti_pembayaran'].includes(doc.document_type)
       )
       if (berkasProsesExist) setIsProsesSertifikat(true)
@@ -213,12 +220,13 @@ export default function Section2PeroranganPage() {
       const res = await updateUlokSubmission(ulokId, payload)
       if (res.success) {
         if (showSuccessAlert) {
+          router.prefetch(targetPath)
           setSuccessModalText('Data Telah Disimpan, Silakan Masuk Kembali Ke Form Saat Mengubahnya!..')
           setShowSuccessModal(true)
           setTimeout(() => {
             setShowSuccessModal(false)
             router.push(targetPath)
-          }, 2000)
+          }, 600)
         } else {
           router.push(targetPath)
         }
@@ -249,6 +257,7 @@ export default function Section2PeroranganPage() {
                       href={file.file_url} 
                       target="_blank" 
                       rel="noreferrer" 
+                      onClick={(e) => handleViewFile(e, file.file_url)}
                       className="p-1 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 shadow-sm text-gray-600 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-300 transition-all"
                       title="View File"
                     >
@@ -318,6 +327,7 @@ export default function Section2PeroranganPage() {
                   href={latestFile.file_url} 
                   target="_blank" 
                   rel="noreferrer" 
+                  onClick={(e) => handleViewFile(e, latestFile.file_url)}
                   className="p-1 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 shadow-sm text-gray-600 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-300 transition-all"
                   title="View File"
                 >
@@ -370,6 +380,7 @@ export default function Section2PeroranganPage() {
                             href={file.file_url} 
                             target="_blank" 
                             rel="noreferrer" 
+                            onClick={(e) => handleViewFile(e, file.file_url)}
                             className="p-0.5 rounded bg-white dark:bg-gray-755 border border-gray-200 dark:border-gray-700 text-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/10 hover:border-blue-300 transition-all"
                             title="View File"
                           >

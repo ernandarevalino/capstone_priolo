@@ -1,45 +1,15 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { getCurrentProfile } from '@/actions/auth'; 
-import { getNotificationsAction } from '@/actions/superadmin';
+import { useHeaderSession } from '@/components/header-session-provider';
 
 export default function HeaderMobile() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
-  const [profile, setProfile] = useState<any>(null);
-  const [unreadCount, setUnreadCount] = useState<number>(0);
-
-  useEffect(() => {
-    async function loadProfile() {
-      const res = await getCurrentProfile();
-      if (res && res.success) {
-        setProfile(res.profile);
-      }
-    }
-
-    async function loadUnreadNotifications() {
-      const res = await getNotificationsAction();
-      if (res && res.success) {
-        const unreadItems = res.data.filter((item: any) => !item.is_read);
-        setUnreadCount(unreadItems.length);
-      }
-    }
-
-    loadProfile();
-    loadUnreadNotifications();
-
-    const intervalId = setInterval(() => {
-      loadUnreadNotifications();
-    }, 10000);
-
-    return () => {
-      clearInterval(intervalId);
-    };
-  }, [pathname]);
+  const { profile, unreadCount } = useHeaderSession();
 
   const isActive = (path: string) => pathname === path;
   const isDaftarUserActive = (subPath: string) => pathname.includes(`/daftaruser/${subPath}`);

@@ -2,11 +2,8 @@
 
 import React, { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { getUlokDetail, getUploadedDocuments } from '@/actions/cabang'
 import { Check, Loader2, Download, History } from 'lucide-react'
-import { toggleDocumentVerification, updateLastReviewedTimestamp } from '@/actions/assessor'
-import { calculateULOKSAW } from '@/actions/saw'
-import { getCurrentProfile } from '@/actions/auth'
+import { getAssessorReviewPageData, toggleDocumentVerification } from '@/actions/assessor'
 
 export default function Section1BadanHukumAssessorPage() {
   const router = useRouter()
@@ -66,8 +63,26 @@ export default function Section1BadanHukumAssessorPage() {
     }
   }
 
+  const isDummySeedUrl = (url?: string | null) =>
+    Boolean(url && url.includes('cdn.priolo.internal'))
+
+  const handleViewFile = (e: React.MouseEvent<HTMLAnchorElement>, url?: string | null) => {
+    if (isDummySeedUrl(url)) {
+      e.preventDefault()
+      alert(
+        'Berkas ini merupakan data contoh (dummy) bawaan database dan belum memiliki file fisik di Storage.'
+      )
+    }
+  }
+
   const handleDownload = async (fileUrl: string, docId: string, docType: string) => {
     if (!fileUrl) return
+    if (isDummySeedUrl(fileUrl)) {
+      alert(
+        'Berkas ini merupakan data contoh (dummy) bawaan database dan belum memiliki file fisik di Storage.'
+      )
+      return
+    }
     setDownloadingDocId(docId)
     try {
       const response = await fetch(fileUrl)
@@ -133,58 +148,39 @@ export default function Section1BadanHukumAssessorPage() {
       setTimeout(() => {
         setShowSuccessModal(false)
       }, 800)
-
-      if (ulokId) {
-        await calculateULOKSAW(ulokId)
-      }
     }
     setVerifyingDocId(null)
   }
 
   useEffect(() => {
     if (!ulokId) {
-      router.push('/admin/assessor/penilaian')
+      router.push('/admin/assessor/pengelompokan')
       return
     }
 
     const initLoad = async () => {
       setIsLoading(true)
+      const res = await getAssessorReviewPageData(ulokId, {
+        includeDocs: true,
+        touchReviewedAt: true,
+      })
 
-      try {
-        const profileRes = await getCurrentProfile()
-        if (profileRes.success && profileRes.profile?.role === 'assessor') {
-          await updateLastReviewedTimestamp(ulokId)
-        }
-      } catch (e) {
-        console.error("Gagal memperbarui timestamp terakhir direview:", e)
-      }
-      
-      const resDocs = await getUploadedDocuments(ulokId)
-      let currentDocs: any[] = []
-      if (resDocs.success && resDocs.data) {
-        setUploadedDocs(resDocs.data)
-        currentDocs = resDocs.data
-      }
-
-      const detailRes = await getUlokDetail(ulokId)
-      if (detailRes.success && detailRes.data) {
-        setLastReviewedAt(detailRes.data.last_reviewed_at || null)
-        if (detailRes.data.is_dikuasakan !== undefined) {
-          setIsDikuasakan(detailRes.data.is_dikuasakan)
-        }
-        
-        const hasSppkp = currentDocs.some(d => d.document_type === 'sppkp')
-        if (hasSppkp) {
-          setStatusPajak('PKP')
-        } else {
-          setStatusPajak('Non-PKP')
-        }
+      if (res.success && res.detail) {
+        const currentDocs = res.documents || []
+        setUploadedDocs(currentDocs)
+        setLastReviewedAt(res.detail.last_reviewed_at || null)
+        setIsDikuasakan(
+          Boolean(res.detail.is_dikuasakan) ||
+            currentDocs.some((d: any) => d.document_type === 'akta_kuasa')
+        )
+        const hasSppkp = currentDocs.some((d: any) => d.document_type === 'sppkp')
+        setStatusPajak(hasSppkp ? 'PKP' : 'Non-PKP')
       }
       setIsLoading(false)
     }
 
     initLoad()
-  }, [ulokId])
+  }, [ulokId, router])
 
   const handleReplyGroup = (groupName: string) => {
     router.push(`/admin/assessor/penilaian/ulok-badanhukum?id=${ulokId}&prefill=${encodeURIComponent(`⚠️ [Catatan Assessor - Grup: ${groupName}]: `)}`)
@@ -223,6 +219,7 @@ export default function Section1BadanHukumAssessorPage() {
                   href={existingDoc.file_url} 
                   target="_blank" 
                   rel="noopener noreferrer" 
+                  onClick={(e) => handleViewFile(e, existingDoc.file_url)}
                   className="p-1 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 shadow-sm text-gray-600 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-300 transition-all flex items-center justify-center"
                   title="View File"
                 >
@@ -302,6 +299,7 @@ export default function Section1BadanHukumAssessorPage() {
                             href={file.file_url} 
                             target="_blank" 
                             rel="noopener noreferrer" 
+                            onClick={(e) => handleViewFile(e, file.file_url)}
                             className="p-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xs text-gray-600 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-300 transition-all flex items-center justify-center"
                             title="View File"
                           >
@@ -353,7 +351,7 @@ export default function Section1BadanHukumAssessorPage() {
         {/* === BREADCRUMB === */}
         <nav className="flex items-center gap-1 text-xs font-bold text-gray-500 dark:text-gray-400 select-none mb-10 mt-2 uppercase tracking-wider">
           <span 
-            onClick={() => router.push('/admin/assessor/penilaian')} 
+            onClick={() => router.push('/admin/assessor/pengelompokan')} 
             className="cursor-pointer hover:text-blue-900 dark:hover:text-blue-400 transition"
           >
             Penilaian Usulan

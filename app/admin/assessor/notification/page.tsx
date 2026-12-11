@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getNotificationsAction, deleteNotificationAction, markAllNotificationsAsReadAction } from '@/actions/superadmin';
-import { getCurrentProfile } from '@/actions/auth';
+import { getAndMarkNotificationsAction, deleteNotificationAction, deleteAllNotificationsAction } from '@/actions/superadmin';
+import { useHeaderSession } from '@/components/header-session-provider';
 import { Trash2 } from 'lucide-react';
 
 export default function NotificationPage() {
+  const { clearUnread } = useHeaderSession();
   const [notifications, setNotifications] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -21,25 +21,12 @@ export default function NotificationPage() {
 
   async function initPage() {
     setLoading(true);
-    const profileRes = await getCurrentProfile();
-    if (profileRes && profileRes.success && profileRes.profile) {
-      const uId = profileRes.profile.id;
-      setUserId(uId);
-    }
-    await fetchNotifications();
-    await markAllAsRead();
-  }
-
-  async function fetchNotifications() {
-    const res = await getNotificationsAction();
+    const res = await getAndMarkNotificationsAction();
     if (res.success) {
       setNotifications(res.data);
+      clearUnread();
     }
     setLoading(false);
-  }
-
-  async function markAllAsRead() {
-    await markAllNotificationsAsReadAction();
   }
 
   const handleDelete = async (id: number) => {
@@ -61,8 +48,10 @@ export default function NotificationPage() {
   const executeDeleteAll = async () => {
     setIsDeletingAll(true);
     try {
-      await Promise.all(notifications.map(notif => deleteNotificationAction(notif.id)));
+      const res = await deleteAllNotificationsAction();
+      if (!res.success) throw new Error(res.error);
       setNotifications([]);
+      clearUnread();
       setShowDeleteAllConfirm(false);
       
       // Setup Informasi Berhasil

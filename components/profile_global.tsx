@@ -4,10 +4,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { getCurrentProfile, updateAvatarAction, logoutAction } from '@/actions/auth'; 
 import { useRouter } from 'next/navigation'; 
 import { User, Shield, MapPin, Building, Info, LogOut, Camera } from 'lucide-react';
+import { useHeaderSession } from '@/components/header-session-provider';
 
 export default function ProfileGlobal() {
-  const [profile, setProfile] = useState<any>(null);          
-  const [loading, setLoading] = useState(true);               
+  const { profile: sessionProfile, isLoaded, updateAvatar } = useHeaderSession();
+  const [profile, setProfile] = useState<any>(sessionProfile);          
+  const [loading, setLoading] = useState(!isLoaded || !sessionProfile);               
   const [uploading, setUploading] = useState(false);           
   const fileInputRef = useRef<HTMLInputElement>(null);        
   const router = useRouter();                                
@@ -18,8 +20,13 @@ export default function ProfileGlobal() {
   const [successMessage, setSuccessMessage] = useState('');
 
   useEffect(() => {
-    fetchProfileData();
-  }, []);
+    if (sessionProfile) {
+      setProfile(sessionProfile);
+      setLoading(false);
+    } else {
+      fetchProfileData();
+    }
+  }, [sessionProfile]);
 
   async function fetchProfileData() {
     setLoading(true);
@@ -47,11 +54,12 @@ export default function ProfileGlobal() {
     const res = await updateAvatarAction(formData);
     if (res && res.success) {
       setProfile((prev: any) => ({ ...prev, avatar_url: res.avatarUrl }));
+      updateAvatar(res.avatarUrl ?? null);
       setSuccessMessage('Foto profil berhasil diperbarui! 🎉');
       setShowSuccessModal(true);
       setTimeout(() => {
         setShowSuccessModal(false);
-      }, 1500);
+      }, 1000);
     } else {
       alert(`Gagal upload: ${res.error}`);
     }
@@ -73,9 +81,8 @@ export default function ProfileGlobal() {
 
       setTimeout(() => {
         setShowSuccessModal(false);
-        router.push('/');
-        router.refresh();
-      }, 1800);
+        router.replace('/');
+      }, 500);
     } else {
       alert(`Gagal logout: ${res.error}`);
       setIsLoggingOut(false);

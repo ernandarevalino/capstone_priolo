@@ -37,8 +37,21 @@ export default function PengelompokanDashboard() {
 
   const [downloadingDocName, setDownloadingDocName] = useState<string | null>(null)
 
+  const isDummySeedUrl = (url?: string | null) =>
+    Boolean(url && url.includes('cdn.priolo.internal'))
+
+  const alertDummyFile = () => {
+    alert(
+      'Berkas ini merupakan data contoh (dummy) bawaan database dan belum memiliki file fisik di Storage.'
+    )
+  }
+
   const handleDownload = async (url: string, filename: string) => {
     if (!url) return
+    if (isDummySeedUrl(url)) {
+      alertDummyFile()
+      return
+    }
     setDownloadingDocName(filename)
     try {
       const response = await fetch(url)
@@ -646,7 +659,13 @@ export default function PengelompokanDashboard() {
                                                     href={doc.file_url} 
                                                     target="_blank" 
                                                     rel="noopener noreferrer" 
-                                                    onClick={(e) => e.stopPropagation()}
+                                                    onClick={(e) => {
+                                                      e.stopPropagation()
+                                                      if (isDummySeedUrl(doc.file_url)) {
+                                                        e.preventDefault()
+                                                        alertDummyFile()
+                                                      }
+                                                    }}
                                                     className="p-1 rounded bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-300 transition-all flex items-center justify-center"
                                                     title="View File"
                                                   >

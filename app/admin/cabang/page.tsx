@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getCurrentProfile } from '@/actions/auth';
-import { getUlokSubmissions, getNotificationsAction } from '@/actions/cabang';
-import { calculateULOKSAW } from '@/actions/saw';
+import { getCabangDashboardData } from '@/actions/cabang';
+import { useHeaderSession } from '@/components/header-session-provider';
 import { 
   FileText, 
   FileEdit, 
@@ -37,43 +36,27 @@ const CustomChartTooltip = ({ active, payload }: any) => {
 };
 
 export default function AdminCabangPage() {
-  const [fullName, setFullName] = useState<string>("Loading...");
+  const { profile: sessionProfile } = useHeaderSession();
+  const [fullName, setFullName] = useState<string>(sessionProfile?.full_name || "Loading...");
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    if (sessionProfile?.full_name) {
+      setFullName(sessionProfile.full_name);
+    }
+  }, [sessionProfile?.full_name]);
+
+  useEffect(() => {
     async function initDashboard() {
       setLoading(true);
       try {
-        const profileRes = await getCurrentProfile();
-        if (profileRes && profileRes.success && profileRes.profile) {
-          setFullName(profileRes.profile.full_name);
-        } else {
-          setFullName("Pengguna");
-        }
-
-        const submissionsRes = await getUlokSubmissions();
-        if (submissionsRes && submissionsRes.success && submissionsRes.data) {
-          setSubmissions(submissionsRes.data);
-
-          const uncalculated = submissionsRes.data.filter((s: any) => s.status !== 'Draft' && (s.final_score === 0 || s.final_score === null));
-          if (uncalculated.length > 0) {
-            Promise.all(uncalculated.map((s: any) => calculateULOKSAW(s.id)))
-              .then(() => {
-                getUlokSubmissions().then((updatedRes) => {
-                  if (updatedRes && updatedRes.success && updatedRes.data) {
-                    setSubmissions(updatedRes.data);
-                  }
-                });
-              })
-              .catch((err) => console.error("Gagal melakukan kalkulasi background SAW:", err));
-          }
-        }
-
-        const notificationsRes = await getNotificationsAction();
-        if (notificationsRes && notificationsRes.success && notificationsRes.data) {
-          setNotifications(notificationsRes.data.slice(0, 5));
+        const res = await getCabangDashboardData();
+        if (res && res.success) {
+          setFullName(res.fullName || "Pengguna");
+          setSubmissions(res.submissions || []);
+          setNotifications((res.notifications || []).slice(0, 5));
         }
       } catch (err) {
         console.error("Gagal menginisialisasi dashboard admin cabang:", err);

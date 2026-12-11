@@ -15,10 +15,11 @@ export default function DaftarAssessorPage() {
 
   const [users, setUsers] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -42,14 +43,21 @@ export default function DaftarAssessorPage() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc' | null>(null);
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
     fetchUsers();
-  }, [page, search]);
+  }, [page, debouncedSearch]);
 
   async function fetchUsers() {
     setLoading(true);
     const res = await getUsersByRoleAction({ 
       role: 'assessor', 
-      search, 
+      search: debouncedSearch, 
       page, 
       limit: 7 
     });
@@ -253,7 +261,7 @@ export default function DaftarAssessorPage() {
                     <td className="p-4 font-semibold text-gray-700 dark:text-gray-200 text-sm">{user.full_name}</td>
                     <td className="p-4 text-sm">
                       <div className="font-mono font-bold text-gray-800 dark:text-gray-300">{user.nik}</div>
-                      <div className="text-[11px] text-gray-400 font-mono">{user.nik}@alfamidi.com</div>
+                      <div className="text-[11px] text-gray-400 font-mono">{user.email || `${user.nik}@alfamidi.com`}</div>
                     </td>
                     <td className="p-4 text-gray-600 dark:text-gray-400 text-sm font-medium">
                       {user.created_at ? new Date(user.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'}

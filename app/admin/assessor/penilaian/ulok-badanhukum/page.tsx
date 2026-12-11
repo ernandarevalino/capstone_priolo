@@ -2,9 +2,8 @@
 
 import React, { useEffect, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { getUlokDetail, getComments, createComment } from '@/actions/cabang'
-import { getCurrentProfile } from '@/actions/auth'
-import { updateUlokStatus } from '@/actions/assessor'
+import { getComments, createComment } from '@/actions/cabang'
+import { getAssessorReviewPageData, updateUlokStatus } from '@/actions/assessor'
 import { supabase } from '@/lib/supabaseClient'
 
 export default function DetailPenilaianBadanHukumPage() {
@@ -72,39 +71,26 @@ export default function DetailPenilaianBadanHukumPage() {
 
   useEffect(() => {
     if (!ulokId) {
-      router.push('/admin/assessor/penilaian')
+      router.push('/admin/assessor/pengelompokan')
       return
     }
 
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) {
-        setCurrentUserId(data.user.id)
-      }
-    })
-
     const fetchDetail = async () => {
       setIsLoading(true)
-      const res = await getUlokDetail(ulokId)
+      const res = await getAssessorReviewPageData(ulokId, { includeComments: true })
       
-      if (res.success && res.data) {
-        setNamaLokasi(res.data.nama_lokasi || '')
-        setStatusBadan(res.data.jenis_badan_hukum || '')
-        setNamaPemegang(res.data.nama_pemegang_hak || '')
-        setStatusSubmission(res.data.status || 'Draft')
-        setLastReviewedAt(res.data.last_reviewed_at || null)
-        
-        const commentsRes = await getComments(ulokId)
-        if (commentsRes.success && commentsRes.data) {
-          setComments(commentsRes.data)
-        }
-
-        const profileRes = await getCurrentProfile()
-        if (profileRes.success && profileRes.profile) {
-          setCurrentProfile(profileRes.profile)
-        }
+      if (res.success && res.detail) {
+        setCurrentUserId(res.userId)
+        setCurrentProfile(res.profile)
+        setNamaLokasi(res.detail.nama_lokasi || '')
+        setStatusBadan(res.detail.jenis_badan_hukum || '')
+        setNamaPemegang(res.detail.nama_pemegang_hak || '')
+        setStatusSubmission(res.detail.status || 'Draft')
+        setLastReviewedAt(res.detail.last_reviewed_at || null)
+        setComments(res.comments || [])
       } else {
         alert('Gagal memuat data usulan: ' + res.error)
-        router.push('/admin/assessor/penilaian')
+        router.push('/admin/assessor/pengelompokan')
       }
       setIsLoading(false)
     }
@@ -149,7 +135,6 @@ export default function DetailPenilaianBadanHukumPage() {
       if (commentsRes.success && commentsRes.data) {
         setComments(commentsRes.data)
       }
-      router.refresh()
     } else {
       alert('Gagal mengirim feedback catatan: ' + res.error)
     }
@@ -158,6 +143,7 @@ export default function DetailPenilaianBadanHukumPage() {
 
   const handleStatusChange = async (newStatus: string) => {
     if (!ulokId) return
+    const prevStatus = statusSubmission
     setStatusSubmission(newStatus)
 
     startTransition(async () => {
@@ -167,8 +153,9 @@ export default function DetailPenilaianBadanHukumPage() {
         setShowSuccessModal(true)
         setTimeout(() => {
           setShowSuccessModal(false)
-        }, 1500)
+        }, 1200)
       } else {
+        setStatusSubmission(prevStatus)
         alert('Gagal mengubah status berkas: ' + res.error)
       }
     })
@@ -190,7 +177,7 @@ export default function DetailPenilaianBadanHukumPage() {
         {/* === BREADCRUMB === */}
         <nav className="flex items-center gap-2 text-xs font-bold text-gray-500 dark:text-gray-400 select-none mb-10 uppercase tracking-wider">
           <span 
-            onClick={() => router.push('/admin/assessor/penilaian')} 
+            onClick={() => router.push('/admin/assessor/pengelompokan')} 
             className="cursor-pointer hover:text-blue-900 dark:hover:text-blue-400 transition"
           >
             Penilaian Usulan
@@ -203,7 +190,7 @@ export default function DetailPenilaianBadanHukumPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5">
           <div className="flex items-center gap-3">
             <button 
-              onClick={() => router.push('/admin/assessor/penilaian')}
+              onClick={() => router.push('/admin/assessor/pengelompokan')}
               className="text-gray-500 dark:text-gray-400 hover:text-blue-950 dark:hover:text-blue-400 transition bg-white dark:bg-gray-900 p-2.5 rounded-full shadow-xs border border-gray-200 dark:border-gray-800 active:scale-90 flex items-center justify-center"
               title="Kembali"
             >
@@ -328,8 +315,8 @@ export default function DetailPenilaianBadanHukumPage() {
               <div className="space-y-4 mb-4 max-h-[400px] overflow-y-auto pr-2 flex flex-col">
                 {comments.map((item) => {
                   const isSelf = 
-                    (currentUserId && (item.profile_id === currentUserId || item.profiles?.id === currentUserId)) || 
-                    (currentProfile?.id && (item.profile_id === currentProfile.id || item.profiles?.id === currentProfile.id)) ||
+                    (currentUserId && (item.user_id === currentUserId || item.profile_id === currentUserId || item.profiles?.id === currentUserId)) || 
+                    (currentProfile?.id && (item.user_id === currentProfile.id || item.profile_id === currentProfile.id || item.profiles?.id === currentProfile.id)) ||
                     (currentProfile?.full_name && item.profiles?.full_name === currentProfile.full_name) ||
                     (item.profiles?.role?.toUpperCase() === 'ASSESSOR')
 

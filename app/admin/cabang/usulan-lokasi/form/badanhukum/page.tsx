@@ -2,8 +2,7 @@
 
 import React, { useEffect, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { getUlokDetail, updateUlokSubmission, getComments, createComment } from '@/actions/cabang'
-import { getCurrentProfile } from '@/actions/auth'
+import { getUlokFormPageData, updateUlokSubmission, getComments, createComment } from '@/actions/cabang'
 import { supabase } from '@/lib/supabaseClient'
 
 export default function DetailUlokBadanHukumPage() {
@@ -53,32 +52,22 @@ export default function DetailUlokBadanHukumPage() {
       return
     }
 
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) {
-        setCurrentUserId(data.user.id)
-      }
-    })
-
     const fetchDetail = async () => {
       setIsLoading(true)
-      const res = await getUlokDetail(ulokId)
-      
-      if (res.success && res.data) {
-        setNamaLokasi(res.data.nama_lokasi || '')
-        setStatusBadan(res.data.jenis_badan_hukum || '')
-        setNamaPemegang(res.data.nama_pemegang_hak || '')
-        setStatusSubmission(res.data.status || 'Draft')
-        setLastReviewedAt(res.data.last_reviewed_at || null)
-        
-        const commentsRes = await getComments(ulokId)
-        if (commentsRes.success && commentsRes.data) {
-          setComments(commentsRes.data)
-        }
+      const res = await getUlokFormPageData(ulokId, {
+        includeComments: true,
+        includeProfile: true,
+      })
 
-        const profileRes = await getCurrentProfile()
-        if (profileRes.success && profileRes.profile) {
-          setCurrentProfile(profileRes.profile)
-        }
+      if (res.success && res.detail) {
+        setCurrentUserId(res.userId)
+        setCurrentProfile(res.profile)
+        setNamaLokasi(res.detail.nama_lokasi || '')
+        setStatusBadan(res.detail.jenis_badan_hukum || '')
+        setNamaPemegang(res.detail.nama_pemegang_hak || '')
+        setStatusSubmission(res.detail.status || 'Draft')
+        setLastReviewedAt(res.detail.last_reviewed_at || null)
+        setComments(res.comments || [])
       } else {
         alert('Gagal memuat data: ' + res.error)
         router.push('/admin/cabang/usulan-lokasi')
@@ -126,7 +115,6 @@ export default function DetailUlokBadanHukumPage() {
       if (commentsRes.success && commentsRes.data) {
         setComments(commentsRes.data)
       }
-      router.refresh()
     } else {
       alert('Gagal mengirim komentar: ' + res.error)
     }
@@ -343,8 +331,8 @@ export default function DetailUlokBadanHukumPage() {
               <div className="space-y-4 mb-4 max-h-[400px] overflow-y-auto pr-2 flex flex-col">
                 {comments.map((item) => {
                   const isSelf = 
-                    (currentUserId && (item.profile_id === currentUserId || item.profiles?.id === currentUserId)) || 
-                    (currentProfile?.id && (item.profile_id === currentProfile.id || item.profiles?.id === currentProfile.id)) ||
+                    (currentUserId && (item.user_id === currentUserId || item.profile_id === currentUserId || item.profiles?.id === currentUserId)) || 
+                    (currentProfile?.id && (item.user_id === currentProfile.id || item.profile_id === currentProfile.id || item.profiles?.id === currentProfile.id)) ||
                     (currentProfile?.full_name && item.profiles?.full_name === currentProfile.full_name)
 
                   const isComplaint = item.message?.includes('[Catatan Assessor - Grup:')

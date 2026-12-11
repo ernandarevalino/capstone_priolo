@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getDashboardStatsAction, getNotificationsAction } from '@/actions/superadmin';
+import { getSuperAdminDashboardDataAction } from '@/actions/superadmin';
 import Link from 'next/link';
 import { 
   Layers, 
@@ -44,19 +44,14 @@ export default function SuperAdminDashboard() {
     async function loadDashboardData() {
       setLoading(true);
       try {
-        const resStats = await getDashboardStatsAction();
-        if (resStats && resStats.success) {
-          const dataDariBackend = resStats.stats as any;
+        const res = await getSuperAdminDashboardDataAction();
+        if (res && res.success) {
           setStats({
-            adminCabang: dataDariBackend.adminCabang || 0,
-            assessor: dataDariBackend.assessor || 0,
-            totalUlok: dataDariBackend.totalUlok || 0
+            adminCabang: res.stats.adminCabang || 0,
+            assessor: res.stats.assessor || 0,
+            totalUlok: res.stats.totalUlok || 0
           });
-        }
-
-        const resNotif = await getNotificationsAction();
-        if (resNotif && resNotif.success && resNotif.data) {
-          setNotifications(resNotif.data.slice(0, 6)); 
+          setNotifications(res.notifications || []);
         }
       } catch (error) {
         console.error("Gagal memuat data dashboard super admin:", error);

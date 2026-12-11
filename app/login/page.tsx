@@ -3,10 +3,12 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { loginAction } from '@/actions/auth';
 import { Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -34,23 +36,29 @@ export default function LoginPage() {
       }
 
       if (res && res.success && res.role) {
+        const targetPath =
+          res.role === "super_admin"
+            ? "/admin/super-admin"
+            : res.role === "admin_cabang"
+              ? "/admin/cabang"
+              : res.role === "assessor"
+                ? "/admin/assessor"
+                : null;
+
+        if (!targetPath) {
+          setErrorMsg("Otorisasi role akun tidak valid.");
+          setLoading(false);
+          return;
+        }
+
+        router.prefetch(targetPath);
         setSuccessMessage("Login berhasil! Mengalihkan halaman...");
         setShowSuccessModal(true);
 
         setTimeout(() => {
           setShowSuccessModal(false);
-
-          if (res.role === "super_admin") {
-            window.location.href = "/admin/super-admin";
-          } else if (res.role === "admin_cabang") {
-            window.location.href = "/admin/cabang";
-          } else if (res.role === "assessor") {
-            window.location.href = "/admin/assessor";
-          } else {
-            setErrorMsg("Otorisasi role akun tidak valid.");
-            setLoading(false);
-          }
-        }, 1800);
+          router.replace(targetPath);
+        }, 500);
       }
     } catch (err: any) {
       setErrorMsg(err.message || "Gagal masuk. Periksa kembali email & password.");

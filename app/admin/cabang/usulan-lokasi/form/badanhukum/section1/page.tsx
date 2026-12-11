@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { getUlokDetail, updateUlokSubmission, getUploadedDocuments, uploadUlokFile, deleteUlokFile } from '@/actions/cabang'
+import { getUlokFormPageData, getUploadedDocuments, uploadUlokFile, deleteUlokFile } from '@/actions/cabang'
 
 export default function Section1BadanHukumPage() {
   const router = useRouter()
@@ -42,23 +42,26 @@ export default function Section1BadanHukumPage() {
     }
   }
 
+  const handleViewFile = (e: React.MouseEvent<HTMLAnchorElement>, url?: string | null) => {
+    if (url && url.includes('cdn.priolo.internal')) {
+      e.preventDefault()
+      alert(
+        'Berkas ini merupakan data contoh (dummy) bawaan database dan belum memiliki file fisik di Storage. Silakan unggah berkas baru pada slot ini.'
+      )
+    }
+  }
+
   const loadDataDanDokumen = async () => {
     if (!ulokId) return
     setIsLoading(true)
 
-    const detailRes = await getUlokDetail(ulokId)
+    const res = await getUlokFormPageData(ulokId, { includeDocs: true })
+    if (res.success) {
+      const docs = res.documents || []
+      setUploadedDocs(docs)
 
-    const resDocs = await getUploadedDocuments(ulokId)
-    if (resDocs.success && resDocs.data) {
-      setUploadedDocs(resDocs.data)
-      const docs = resDocs.data
-      
       const hasSppkp = docs.some((d: any) => d.document_type === 'sppkp')
-      if (hasSppkp) {
-        setStatusPajak('PKP')
-      } else {
-        setStatusPajak('Non-PKP')
-      }
+      setStatusPajak(hasSppkp ? 'PKP' : 'Non-PKP')
 
       const hasAktaKuasa = docs.some((d: any) => d.document_type === 'akta_kuasa')
       if (hasAktaKuasa) {
@@ -100,6 +103,42 @@ export default function Section1BadanHukumPage() {
           setShowSuccessModal(false)
         }, 2000)
       }
+    })
+  }
+
+  const handleMultipleFileUpload = async (docType: string, files: FileList) => {
+    if (!files || files.length === 0 || !ulokId) return
+
+    startTransition(async () => {
+      let hasError = false
+      let errorMessage = ''
+
+      for (const file of Array.from(files)) {
+        const formData = new FormData()
+        formData.append('file', file)
+        const res = await uploadUlokFile(ulokId, docType, formData)
+        if (!res.success) {
+          hasError = true
+          errorMessage = res.error || 'Gagal mengunggah salah satu file'
+        }
+      }
+
+      if (!hasError) {
+        setSuccessModalText('Semua berkas berhasil diperbarui!')
+        setShowSuccessModal(true)
+        setTimeout(() => {
+          setShowSuccessModal(false)
+        }, 1500)
+      } else {
+        setSuccessModalText(`Gagal mengunggah berkas: ` + errorMessage)
+        setShowSuccessModal(true)
+        setTimeout(() => {
+          setShowSuccessModal(false)
+        }, 2000)
+      }
+
+      const resDocs = await getUploadedDocuments(ulokId)
+      if (resDocs.success && resDocs.data) setUploadedDocs(resDocs.data)
     })
   }
 
@@ -150,6 +189,7 @@ export default function Section1BadanHukumPage() {
                       href={file.file_url} 
                       target="_blank" 
                       rel="noreferrer" 
+                      onClick={(e) => handleViewFile(e, file.file_url)}
                       className="p-1 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 shadow-sm text-gray-600 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-300 transition-all"
                       title="View File"
                     >
@@ -175,9 +215,7 @@ export default function Section1BadanHukumPage() {
             disabled={isPending}
             onChange={(e) => {
               if (e.target.files && e.target.files.length > 0) {
-                if (e.target.files[0]) {
-                  handleFileUpload(docType, e.target.files[0])
-                }
+                handleMultipleFileUpload(docType, e.target.files)
               }
             }}
             className="text-[10px] file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-gray-200 dark:file:bg-gray-700 file:text-gray-700 dark:file:text-gray-300 hover:file:bg-gray-300 dark:hover:file:bg-gray-600 file:cursor-pointer w-full text-gray-400 dark:text-gray-500 animate-fadeIn" 
@@ -216,6 +254,7 @@ export default function Section1BadanHukumPage() {
                   href={latestFile.file_url} 
                   target="_blank" 
                   rel="noreferrer" 
+                  onClick={(e) => handleViewFile(e, latestFile.file_url)}
                   className="p-1 rounded bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 shadow-sm text-gray-600 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-300 transition-all"
                   title="View File"
                 >
@@ -267,6 +306,7 @@ export default function Section1BadanHukumPage() {
                             href={file.file_url} 
                             target="_blank" 
                             rel="noreferrer" 
+                            onClick={(e) => handleViewFile(e, file.file_url)}
                             className="p-0.5 rounded bg-white dark:bg-gray-755 border border-gray-200 dark:border-gray-700 text-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/10 hover:border-blue-300 transition-all"
                             title="View File"
                           >
@@ -316,18 +356,9 @@ export default function Section1BadanHukumPage() {
     )
   }
 
-  const handleNavigation = async (targetPath: string) => {
+  const handleNavigation = (targetPath: string) => {
     if (!ulokId) return
-    startTransition(async () => {
-      const res = await updateUlokSubmission(ulokId, {})
-      if (res.success) {
-        router.push(targetPath)
-      } else {
-        setSuccessModalText("Gagal menyimpan progress: " + res.error)
-        setShowSuccessModal(true)
-        setTimeout(() => setShowSuccessModal(false), 2000)
-      }
-    })
+    router.push(targetPath)
   }
 
   if (isLoading) {
